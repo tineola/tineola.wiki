@@ -1,9 +1,50 @@
 During the talk, Stark demoed our tool and showed how to completely break the [Build Blockchain Insurance App](https://github.com/IBM/build-blockchain-insurance-app). You can see the videos on the [DefCon Media Server](https://media.defcon.org/DEF%20CON%2026/DEF%20CON%2026%20presentations/Stark%20Riedesel%20and%20Parsia%20Hakimian/DEFCON-26-Stark-Riedesel-and-Parsia-Hakimian-Demo-Videos/), the slides on that server are outdated so please use the slides from our repository on Github.
 
+- [Setup](#setup)
+    - [Pre-requisites](#pre-requisites)
+        - [Install Node.js 8.x and npm](#install-nodejs-8x-and-npm)
+        - [Install Build Blockchain Insurance App](#install-build-blockchain-insurance-app)
+    - [Install and Run Tineola](#install-and-run-tineola)
+- [Hacking the Insurance App](#hacking-the-insurance-app)
+    - [Characters](#characters)
+    - [Setting up Tineola with the Insurance App](#setting-up-tineola-with-the-insurance-app)
+        - [Repairshop Endpoints](#repairshop-endpoints)
+        - [Enrollment Secret](#enrollment-secret)
+        - [MSP ID](#msp-id)
+    - [Enrolling in the Repairshop](#enrolling-in-the-repairshop)
+    - [Connecting to Repairshop Peer](#connecting-to-repairshop-peer)
+        - [Troubleshooting peer-set](#troubleshooting-peer-set)
+    - [Tineola Automation](#tineola-automation)
+    - [Exploring repairshop-peer](#exploring-repairshop-peer)
+        - [List Channels](#list-channels)
+        - [Join Channel](#join-channel)
+        - [Read Blocks](#read-blocks)
+        - [Read Multiple Blocks](#read-multiple-blocks)
+    - [How Insurance App Works](#how-insurance-app-works)
+        - [Buying Insurance](#buying-insurance)
+        - [Submitting a Claim](#submitting-a-claim)
+        - [Processing Claims](#processing-claims)
+        - [Complete Repairs](#complete-repairs)
+        - [Theft vs. Not-Theft](#theft-vs-not-theft)
+        - [Claim Rejection By Insurance](#claim-rejection-by-insurance)
+        - [Claim Rejection By Police](#claim-rejection-by-police)
+        - [Claim Reimbursement](#claim-reimbursement)
+    - [Committing Insurance Fraud](#committing-insurance-fraud)
+        - [Impersonating Carol - Method 1](#impersonating-carol---method-1)
+        - [Impersonating Carol - Method 2](#impersonating-carol---method-2)
+        - [Invoking Chaincode with Tineola](#invoking-chaincode-with-tineola)
+        - [Ordering Transactions with Tineola](#ordering-transactions-with-tineola)
+        - [Using Proxy.js to Bypass grpcs Restrictions](#using-proxyjs-to-bypass-grpcs-restrictions)
+        - [Impersonating Insurance Agents](#impersonating-insurance-agents)
+- [Troubleshooting](#troubleshooting)
+    - [Insurance App Doesn't Start](#insurance-app-doesnt-start)
+    - [The Login Bug](#the-login-bug)
+    - [peer-list-cc Error](#peer-list-cc-error)
+
 # Setup
 This guide assumes you start with a clean Ubuntu 16 Virtual Machine although it will most likely work on most distros.
 
-If you have Fabric images and containers in the VM, they can be deleted with `docker images -a`.
+If you have pre-existing Fabric images and containers in the VM, you can delete them by running `docker images -a`.
 
 ## Pre-requisites
 In this section, we install the insurance app and dependencies for Tineola and Fabric.
@@ -434,17 +475,17 @@ Channel connected
 ### Read Blocks
 We can read individual blocks by number.
 
-![](00.png)
+![](insurance-img/00.png)
 
 Block 0 is also called the **Genesis Block**.
 
 Let's look at the next block.
 
-![](01.png)
+![](insurance-img/01.png)
 
 See all the weird characters at the start of the block? You can pass `--base64` to encode non-printable bytes. This command encodes any payload that does not have printable bytes.
 
-![](02.png)
+![](insurance-img/02.png)
 
 Insurance contracts stored on the ledger.
 
@@ -548,15 +589,15 @@ Using this basic commands, we can understand how the insurance app works.
 ### Buying Insurance
 Open a browser and go to http://localhost:3000. The workflow starts with the `Shop` peer at http://localhost:3000/shop. Buy any item and insure it.
 
-![](03.png)
+![](insurance-img/03.png)
 
 The system responds with credentials. Users can use these to sign into the claim self-service portal.
 
-![](04.png)
+![](insurance-img/04.png)
 
 Let's see what was stored on the ledger. Seems like we have one new block:
 
-![](05.png)
+![](insurance-img/05.png)
 
 The contract is created by storing this JSON object:
 
@@ -585,20 +626,20 @@ User credentials are stored on the ledger. All organizations have read/write acc
 ### Submitting a Claim
 Claims are submitted via the "Claim Self-Service" portal at http://localhost:3000/insurance/self-service.
 
-![](07.png)
+![](insurance-img/07.png)
 
 ### Processing Claims
 The insurance company has to process the claim. Insurance agent logs into http://localhost:3000/insurance/claim-processing and can process claims.
 
-![](08.png)
+![](insurance-img/08.png)
 
 Click on `Repair` to send it to the repairshop. This will change the claim status in the self-service portal.
 
-![](09.png)
+![](insurance-img/09.png)
 
 A new block has been added to the ledger.
 
-![](10.png)
+![](insurance-img/10.png)
 
 The claim is now processed and its status has been modified to `R`.
 
@@ -616,7 +657,7 @@ Note `contract_uuid` was created during `contract_create` and `uuid` was created
 ### Complete Repairs
 After logging into the repairshop at http://localhost:3000/repair-shop we can see the claim and can mark it complete.
 
-![](11.png)
+![](insurance-img/11.png)
 
 ``` json
 repair_order_complete({
@@ -662,7 +703,7 @@ claim_process({
 
 And it shows up as rejected in self-service:
 
-![](13.png)
+![](insurance-img/13.png)
 
 ### Claim Rejection By Police
 The police can reject claims with theft. Rejection by police is different from insurance. It does not change the status.
@@ -676,7 +717,7 @@ theft_claim_process({
 })
 ```
 
-![](14.png)
+![](insurance-img/14.png)
 
 Police rejection is the same as acceptance except `is_theft` is set to `false`. This tells the application claim was rejected. Note the web application does not show who rejected the claim explicitly (only reference is provided).
 
@@ -694,12 +735,12 @@ claim_process({
 
 The status has changed to `F` and `reimbursable` is set to the amount.
 
-![](15.png)
+![](insurance-img/15.png)
 
 ## Committing Insurance Fraud
 Now Tom knows how the application works and has gotten pretty good with Tineola. Tom waits until Carol buys another item with insurance.
 
-![](16.png)
+![](insurance-img/16.png)
 
 ``` json
 contract_create({
@@ -724,11 +765,11 @@ contract_create({
 ### Impersonating Carol - Method 1
 Tom reads the ledger and discovers Carol's credentials. Tom logs into the claim self-service.
 
-![](17.png)
+![](insurance-img/17.png)
 
 Tom submits a claim.
 
-![](18.png)
+![](insurance-img/18.png)
 
 ``` json
 claim_file({
@@ -745,7 +786,7 @@ If Carol's credentials are not known, Tom can still impersonate her by calling t
 
 Let's buy another item as carol (this time `carol4`) and mess with that.
 
-![](19.png)
+![](insurance-img/19.png)
 
 ``` json
 contract_create(
@@ -811,7 +852,7 @@ tineola$
 
 `CC Response` is empty (payload's last line and CC response are both on the last line):
 
-![](20.png)
+![](insurance-img/20.png)
 
 This Chaincode invocation does not return anything when it's successfully executed. We can see it in [fileClaim](https://github.com/IBM/build-blockchain-insurance-app/blob/4709539d146c510a933221c68e563f6867b3f09f/web/chaincode/src/bcins/invoke_insurance.
 go#L351)
@@ -964,7 +1005,7 @@ CC Response:
 
 Transaction is written to the ledger (note the creator is `RepairShopOrgMSP` instead of `InsuranceOrgMSP`:
 
-![](21.png)
+![](insurance-img/21.png)
 
 ### Impersonating Insurance Agents
 Tom logs into the repairshop website but cannot see any claims. Insurance agents must verify all claims. But Tom can impersonate them and call `claim_process` directly. Tom copies one `claim_process` transaction from the ledger and replaces `contract_uuid` and `uuid`.
@@ -992,15 +1033,15 @@ CC Response:
 
 And the result is written to the ledger.
 
-![](23.png)
+![](insurance-img/23.png)
 
 Which means Tom can mark it as complete and pocket the monies.
 
-![](24.png)
+![](insurance-img/24.png)
 
 Fraud on the blockchain, yo!
 
-![](25.png)
+![](insurance-img/25.png)
 
 -----
 
@@ -1074,7 +1115,7 @@ Run `./clean.sh` to clean up and then run `./build_ubuntu` again.
 ## The Login Bug
 If you are in the middle of a claim and you buy new insurance with the same email, you get a new password. The new password is stored on the ledger as part of `contract_create` BUT it does not work. You can only login with the old password.
 
-![](12.png)
+![](insurance-img/12.png)
 
 We can login with `pass73` but we will see both claims.
 
