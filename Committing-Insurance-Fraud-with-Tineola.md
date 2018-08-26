@@ -299,7 +299,7 @@ drwxrwxr-x 3 testuser testuser 4096 Aug 19 20:34 ../
 
 The certificate is inside the `admin` file in PEM encoding:
 
-```
+``` json
 {
 	"name": "admin",
 	"mspid": "RepairShopOrgMSP",
