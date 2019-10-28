@@ -1,0 +1,8 @@
+# Warning
+SSL host validation is a very important security feature and the GRPC library has made the modern choice of forcing it on its users. For production systems do NOT disable or workaround this feature! The following instructions are only for testing purposes in an environment where the tester lacks sufficient context to perform the validation anyway (i.e. black-box testing).
+
+# Use Case
+When connecting to a remote GRPC/SSL endpoint (grpcs://) Tineola will attempt to bypass host validation on its own. To do this is needs to detect the GRPC server's hostname and issuer certificate. To do this it assumes that the ca server previously connected to (with the `ca-set` command) is the GRPC's issuer. This is generally true in most circumstances but is not required by the platform. If this is not the case you can still have host validation by passing in an expected certificate file (with the `peer-set --pem` option). Tineola also grabs a valid hostname from the server's subject alt names if they exist.  The following instructions will be necessary for systems which either are not signed by the CA server or do not use subject alt names.
+
+# GRPC Proxy Instructions
+Tineola ships with a proxy.js file which is an SSL-stripping TCP proxy. You can pass in any remote host/port which supports SSL and the script will open a localhost port on your machine which will not have SSL. For example to connect to 10.1.1.1:1234 you can use `node proxy.js 10.1.1.1:1234 5555` and then within Tineola use `peer-set localhost:5555` to connect to the GRPCS endpoint while completely bypassing SSL validation. Note that if the server requires client keys (with `user-load-mutualtls-key`) then you cannot use this proxy.
